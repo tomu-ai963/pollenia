@@ -25,6 +25,8 @@ function ensureDevVars() {
     DEVICE_AUTH_SECRET: randomBytes(48).toString('base64url'),
     MOCK_MAIL: '1',
     PIN_PBKDF2_ITERATIONS: '1000',
+    // crawl-kit のダッシュボード（/__crawl）のパスワード。16 文字以上でないとダッシュボードは 404
+    CRAWL_TOKEN: randomBytes(24).toString('base64url'),
   };
   const missing = Object.entries(wanted).filter(([key]) => !present.has(key));
   if (missing.length === 0) {

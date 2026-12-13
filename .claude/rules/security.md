@@ -46,3 +46,9 @@ paths: ["worker/src/**/*.ts"]
 15. 種・花粉の在庫（`seed_stocks`）は所有者のみのデータ。交換の希望（`posts.exchange_*`）は在庫から
    その時点の名前・種類・属種・期限だけをコピーして公開し、`seed_stock_id` は本人にだけ返す（`serializePosts`）。
    「譲ります」は本人の在庫だけ・`confirm_variety: true`（登録品種でない／許諾ありの確認。種苗法）を必須にする
+16. crawl-kit（`crawl/`・`worker/src/crawl.ts`）: 記録するのはボットと suspiciousPaths へのアクセスだけで、
+   ブラウザのアクセスは保存しない（クエリ・生の UA も保存しない。kit の仕様）。ダッシュボード `/__crawl` は
+   kit の Basic 認証（`CRAWL_TOKEN` が未設定・16 文字未満なら 404）で守る、Hono の外の唯一の入口。
+   `dashboard.sites` は `"self"` のまま（`"all"` にすると共有 D1 のほかのアプリの IP まで見える）。
+   run_worker_first で Worker に来たページは `env.ASSETS.fetch` に渡すだけで、Hono のルート（認証の有無）を変えない。
+   kit のファイルは編集しない

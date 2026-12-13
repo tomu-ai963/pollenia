@@ -14,6 +14,8 @@
 - AI: Anthropic API（`worker/src/lib/ai/`）/ 課金: Stripe（月額 ¥300。AI 機能・分析の一部の有料ゲート）
 - 定期実行: Cron Triggers（`worker/src/scheduled.ts`。「次の作業」の週1メール。曜日は `SUN` / `MON` の名前で書く —
   Cloudflare の数字は 1 = 日曜〜7 = 土曜で、0 は登録できない）
+- ボットの訪問の記録: crawl-kit（`crawl/`・`worker/src/crawl.ts`）。ボットと脆弱性スキャンのアクセスだけを D1 `crawl-log`
+  （ほかのアプリと共有・siteId `pollenia`）に記録し、`/__crawl` に一覧。記録したいページは `run_worker_first` に入れる
 - 回数制限: Workers の Rate Limiting バインディング（`worker/src/lib/rate-limit.ts`。書き込みの多い操作を uid ごと・fail-closed）。
   ログインなしのルート（`/public/*`）はダッシュボードの Rate Limiting（IP ごと）
 
@@ -60,6 +62,10 @@ npm run geo                           # geo/geo.config.json → frontend/{robots
 
 - 機能・料金・画面の HTML の `<head>` を変えたら `geo/geo.config.json` を直して `npm run geo`（ずれると `test/geo.test.ts` が落ちる）。
   `geo/geo-lib.mjs`・`geo-build.mjs`（と `*.d.mts`）は geo-kit のコピーなので手を入れない（kit を更新したら丸ごと差し替える）
+- `crawl/*.mjs`・`crawl-ranges.json`・`schema.sql`（と `*.d.mts`）は crawl-kit のコピー（同じく手を入れない。設定は `crawl/crawl.config.json` だけ）。
+  kit を更新したら `test/crawl.test.ts` の版も上げる。geo の pages や `crawl.config.json` の watchFiles を変えたら
+  `wrangler.toml` の `run_worker_first` と `src/crawl.ts` の `CRAWLED_ASSET_PATHS` も直す（テストが落とす）。
+  ローカルは `npx wrangler d1 migrations apply crawl-log --local` と `.dev.vars` の `CRAWL_TOKEN`（16 文字以上）
 - 使い方ガイド（`/llms-full.txt`。設定の `guide`）は、ログイン欄の「使う前に AI に聞いてみる」と「AI相談」タブの「AI に使い方を聞く」が案内する（`frontend/src/ai-guide.js`）。
   ガイドは画面のボタン名を「」で挙げるので、**画面の文言を変えたらガイドも直す**（`test/ai-guide.test.ts` が落とす）
 

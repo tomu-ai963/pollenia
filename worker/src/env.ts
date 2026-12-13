@@ -15,6 +15,14 @@ export interface Env {
   // --- 静的フロント（frontend/）。wrangler.toml の [assets] ---
   ASSETS?: Fetcher;
 
+  // --- crawl-kit（src/crawl.ts。AI クローラー・ボットの訪問の記録）---
+  // 記録の保存先（D1 crawl-log。ほかのアプリと siteId で共有）。無ければ記録は console に出るだけ
+  CRAWL_DB?: D1Database;
+  // ダッシュボード（/__crawl）のパスワード。未設定・16 文字未満ならダッシュボードは 404
+  CRAWL_TOKEN?: string;
+  // 前日のまとめを送る Discord の webhook（任意）
+  CRAWL_DISCORD_WEBHOOK?: string;
+
   // --- 写真（R2。キーは Worker が採番。閲覧は lib/photos.ts の署名付き URL） ---
   PHOTOS: R2Bucket;
 

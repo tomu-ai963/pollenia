@@ -11,6 +11,12 @@ import { APP_ORIGIN_DEFAULT, DIGEST_MAX_PER_RUN } from './constants';
 // - 期日が 7 日以内（過ぎたものを含む）の作業が無ければ送らない（処理済みの印だけ付ける）
 // - 1 人の失敗で全体を止めない。ログには件数とステータスだけ出す（宛先・本文は出さない）
 
+/**
+ * 週1メールを動かす cron 式。**wrangler.toml の [triggers] crons と合わせる**（test/crawl.test.ts が突き合わせる）。
+ * crons にはほかに crawl-kit の式（crawl.config.json の cron）があり、そのときはメールを送らない
+ */
+export const DIGEST_CRONS: readonly string[] = ['0 23 * * SUN', '0 0-11 * * MON'];
+
 export interface DigestResult {
   checked: number;
   sent: number;
