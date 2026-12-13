@@ -25,6 +25,9 @@ pollenia/
 ├── _docs/
 │   ├── datamodel.md     # ER設計と設計判断の記録
 │   └── api.md           # Worker API 仕様
+├── geo/                 # geo-kit（robots.txt・llms.txt・sitemap.xml・<head> を npm run geo で生成。kit のファイルは編集しない）
+├── crawl/               # crawl-kit（AI クローラー・ボットの訪問の記録。設定は crawl.config.json だけ・kit のファイルは編集しない）
+│   └── migrations/      # D1 crawl-log のテーブル（kit の schema.sql と同じ）
 ├── db/
 │   ├── init/            # ローカル DB の初期化（所有者ロール・pgvector）
 │   └── migrations/      # 0001_schema.sql 形式の連番（worker/scripts/migrate.mjs が適用）
@@ -34,7 +37,8 @@ pollenia/
 │   ├── .dev.vars.example
 │   ├── scripts/         # setup-local / migrate / dev
 │   ├── src/
-│   │   ├── index.ts     # Hono のルーティング（認証・DB 接続のミドルウェア）
+│   │   ├── index.ts     # Hono のルーティング（認証・DB 接続のミドルウェア）。入口は crawl-kit で包む
+│   │   ├── crawl.ts     # crawl-kit の設定と、run_worker_first で Worker に来たページをアセットに渡す振り分け
 │   │   ├── env.ts       # 環境変数の型
 │   │   ├── constants.ts
 │   │   ├── lib/         # auth.ts / mail.ts / photos.ts / db.ts / http.ts / error-response.ts
@@ -69,6 +73,26 @@ npm run typecheck && npm test
 - DB を作り直すときは `npm run db:reset`（ボリュームごと削除）→ `db:up` → `db:migrate`
 - 適用済みのマイグレーションは書き換えない（sha256 が変わると migrate.mjs が止まる）。変更は新しい番号で足す
 
+### AI クローラー・ボットの訪問の記録（crawl-kit）
+
+ボットと判定したアクセスと、脆弱性スキャンとみられるアクセス（`/.env` など）だけを D1 `crawl-log` に記録し、
+`/__crawl`（Basic 認証。パスワードは secret `CRAWL_TOKEN`）に一覧を出す。ブラウザのアクセスは保存しない。
+D1 はほかの tomu アプリと共有し、`siteId`（`pollenia`）で区別する。詳しくは `crawl/README.md`。
+
+```bash
+cd worker
+npx wrangler d1 migrations apply crawl-log --local   # ローカルの D1 にテーブルを作る
+# .dev.vars に CRAWL_TOKEN（16 文字以上）を置いてから npm run dev
+curl -A "GPTBot/1.4" http://localhost:8787/llms.txt  # 記録される（ローカルの IP は範囲外なので unverified）
+curl -u "crawl:<CRAWL_TOKEN>" "http://localhost:8787/__crawl?format=json"
+```
+
+- 静的アセットは Worker を通らないので、記録したいページは `wrangler.toml` の `assets.run_worker_first` に入れる
+  （`src/crawl.ts` の `CRAWLED_ASSET_PATHS` と同じにする。`test/crawl.test.ts` が突き合わせる）
+- cron の `0 21 * * *`（JST 6:00）は crawl-kit の保持期間の削除と Discord への前日のまとめ（secret `CRAWL_DISCORD_WEBHOOK`。任意）だけ。
+  週1メールは `src/scheduled.ts` の `DIGEST_CRONS` のときだけ動く
+- IP 範囲（`crawl/crawl-ranges.json`）は月に 1 回ほど `node crawl/crawl-ranges.mjs crawl/crawl-ranges.json` で更新してコミットする
+
 ## 本番の構成と初回セットアップ（すべてとむの確認を取ってから実行）
 
 ```
@@ -81,6 +105,8 @@ npm run typecheck && npm test
    STRIPE_*（SUCCESS/CANCEL/PORTAL_RETURN の URL は https://pollenia.tomu-ai.dev 基準）
 6. deploy（worker/ で実行）→ Custom Domain `pollenia.tomu-ai.dev` を付与
 7. Stripe の Webhook 送信先を https://pollenia.tomu-ai.dev/api/billing/webhook に設定（下の「Stripe」）
+8. crawl-kit: D1 crawl-log が無ければ `npx wrangler d1 create crawl-log` → wrangler.toml の database_id を差し替え、
+   `npx wrangler d1 migrations apply crawl-log --remote`。secret CRAWL_TOKEN（16 文字以上）と、任意で CRAWL_DISCORD_WEBHOOK
 ```
 
 ### Stripe

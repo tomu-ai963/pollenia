@@ -1,0 +1,59 @@
+{
+  "siteId": "pollenia",
+  "retentionDays": 90,
+  "storage": {
+    "binding": "CRAWL_DB"
+  },
+  "dashboard": {
+    "path": "/__crawl",
+    "utcOffsetMinutes": 540,
+    "sites": "self"
+  },
+  "rateLimit": {
+    "perMinute": 30,
+    "perDay": 1000,
+    "sitePerDay": 10000,
+    "sitePerMinute": 300
+  },
+  "ignorePaths": [
+    "/favicon.ico",
+    "/favicon.svg",
+    "/apple-touch-icon.png"
+  ],
+  "ignoreBots": [
+    "app-health"
+  ],
+  "suspiciousPaths": [
+    "/.env",
+    "/.git",
+    "/.aws",
+    "/.ssh",
+    "/.DS_Store",
+    "/wp-admin",
+    "/wp-login.php",
+    "/wp-content",
+    "/wp-includes",
+    "/xmlrpc.php",
+    "/phpmyadmin",
+    "/phpinfo.php",
+    "/config.php",
+    "/server-status",
+    "/cgi-bin",
+    "/vendor/phpunit",
+    "/actuator"
+  ],
+  "disallowPaths": [
+    "/api/",
+    "/auth/",
+    "/photos/",
+    "/public/",
+    "/labels"
+  ],
+  "watchFiles": [
+    "/robots.txt",
+    "/llms.txt",
+    "/llms-full.txt",
+    "/sitemap.xml"
+  ],
+  "cron": "0 21 * * *"
+}

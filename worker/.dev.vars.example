@@ -34,3 +34,8 @@ STRIPE_PRICE_ID="<price_...>"
 # STRIPE_SUCCESS_URL="http://localhost:8787/?checkout=success"
 # STRIPE_CANCEL_URL="http://localhost:8787/?checkout=cancel"
 # STRIPE_PORTAL_RETURN_URL="http://localhost:8787/"
+
+# crawl-kit のダッシュボード（/__crawl。Basic 認証のパスワード。16 文字以上）。npm run db:up が生成する
+CRAWL_TOKEN="<random 32 chars>"
+# 任意: 前日のまとめを送る Discord の webhook
+# CRAWL_DISCORD_WEBHOOK="https://discord.com/api/webhooks/..."

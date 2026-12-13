@@ -3,3 +3,8 @@
 frontend/vendor/** -text
 # geo-kit のコピー（#! で始まる .mjs）。CRLF だと vitest が読み込めないので LF に固定する
 geo/*.mjs text eol=lf
+# crawl-kit のコピー（geo と同じく LF に固定。schema.sql と migrations の一致をテストで見る）
+crawl/*.mjs text eol=lf
+crawl/*.d.mts text eol=lf
+crawl/*.json text eol=lf
+crawl/**/*.sql text eol=lf

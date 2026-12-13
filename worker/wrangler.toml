@@ -25,8 +25,21 @@ APP_ORIGIN = "https://pollenia.tomu-ai.dev"
 # 残った人・送信に失敗した人を同じ日のうちに拾う（今日すでに処理した人は task_digest_last_sent_on で除くので二重に送らない）。
 # 曜日は名前で書く（Cloudflare の数字は 1 = 日曜〜7 = 土曜で、一般的な cron の 0 = 日曜と違う。0 は登録できない）。
 # ローカルで試す: npm run dev -- --test-scheduled → curl "http://localhost:8787/__scheduled?cron=0+23+*+*+SUN"
+# 週1メールの式は src/scheduled.ts の DIGEST_CRONS と合わせる。
+# "0 21 * * *"（JST 6:00）は crawl-kit の定期処理（保持期間の削除・Discord への前日のまとめ）だけ。
+# crawl/crawl.config.json の cron と同じ値（test/crawl.test.ts が突き合わせる）
 [triggers]
-crons = ["0 23 * * SUN", "0 0-11 * * MON"]
+crons = ["0 23 * * SUN", "0 0-11 * * MON", "0 21 * * *"]
+
+# --- crawl-kit の記録（AI クローラー・ボットの訪問。リポジトリ直下 crawl/・src/crawl.ts）---
+# 利用者のデータ（Neon）とは別の D1。ほかの tomu アプリと 1 つの D1 を共有し、siteId（pollenia）で区別する。
+# テーブルは ../crawl/migrations（kit の schema.sql と同じ。IF NOT EXISTS なので何度流しても同じ）。
+#   ローカル: npx wrangler d1 migrations apply crawl-log --local
+[[d1_databases]]
+binding = "CRAWL_DB"
+database_name = "crawl-log"
+database_id = "f42773ae-ce10-45e3-9007-6605aa274f6d"
+migrations_dir = "../crawl/migrations"
 
 # --- 利用者ごとの回数制限（src/lib/rate-limit.ts。Workers の Rate Limiting バインディング）---
 # 書き込みの多い操作を、検証済み uid ごとに数える（期間は 10 か 60 秒。拠点ごとの近似）。
@@ -60,6 +73,23 @@ namespace_id = "40703"
 [assets]
 directory = "../frontend"
 binding = "ASSETS"
+# crawl-kit のため、ボットに読ませたいページ（geo.config.json の pages）と AI 向けのファイル
+# （crawl.config.json の watchFiles）とダッシュボードだけ Worker を通す（ここに無いアセットは記録されない）。
+# Worker は src/crawl.ts の CRAWLED_ASSET_PATHS を env.ASSETS.fetch でアセットに渡すので応答は変わらない。
+# **ここを変えたら CRAWLED_ASSET_PATHS も直す**（test/crawl.test.ts が突き合わせる）。
+# true にしないのは、JS・CSS・画像まで Worker の実行（課金の対象）になるため
+run_worker_first = [
+  "/__crawl",
+  "/",
+  "/gallery",
+  "/legal/terms",
+  "/legal/privacy",
+  "/legal/tokushoho",
+  "/robots.txt",
+  "/llms.txt",
+  "/llms-full.txt",
+  "/sitemap.xml",
+]
 
 # --- 写真（R2）---
 # 本番前に一度だけ作成する: npx wrangler r2 bucket create pollenia-photos

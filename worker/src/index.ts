@@ -46,7 +46,9 @@ import {
   handleUpdateSeedStock,
 } from './routes/seed-stocks';
 import { handleCreateExchange, handleListExchange, handleUpdateExchange } from './routes/exchange';
-import { handleScheduled } from './scheduled';
+import { DIGEST_CRONS, handleScheduled } from './scheduled';
+import { withCrawlLog, withCrawlScheduled } from '../../crawl/crawl-worker.mjs';
+import { crawlConfig, routeWithAssets } from './crawl';
 import { limitPerUser } from './lib/rate-limit';
 import {
   handleCreateComment,
@@ -193,10 +195,20 @@ app.all('/api/*', async (c) => {
   return route(c.req.raw, c.env, sql, c.req.path, auth.value, createPhotoSigner(c.env));
 });
 
-// fetch は Hono、cron（[triggers] crons）は scheduled.ts
+const crawlScheduled = withCrawlScheduled(crawlConfig, (controller: ScheduledController, env: Env, ctx: ExecutionContext) =>
+  DIGEST_CRONS.includes(controller.cron) ? handleScheduled(env, ctx) : undefined,
+);
+
+// fetch は Hono（run_worker_first で Worker に来たページはアセット）、cron（[triggers] crons）は scheduled.ts。
+// crawl-kit（crawl.ts）で包む: ボットと脆弱性スキャンのアクセスを D1 crawl-log に記録し、/__crawl に一覧を出す。
+// 応答には触れない（ハンドラーの応答をそのまま返し、記録は waitUntil で応答のあと）
 export default {
-  fetch: app.fetch,
-  scheduled: (_event: ScheduledController, env: Env, ctx: ExecutionContext) => handleScheduled(env, ctx),
+  fetch: withCrawlLog(crawlConfig, routeWithAssets((request, env, ctx) => app.fetch(request, env, ctx))),
+  // crawl-kit の定期処理（保持期間の削除・Discord のまとめ）は crawl.config.json の cron のときだけ動き、
+  // 週1メールは DIGEST_CRONS のときだけ動かす（取り違えて別の cron でメールを送らない）
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    await crawlScheduled(controller, env, ctx);
+  },
 } satisfies ExportedHandler<Env>;
 
 // /api/* のうち、セッション + profiles 行を要求するルート（ハンドラ実体は routes/）。
