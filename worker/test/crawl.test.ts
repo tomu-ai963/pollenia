@@ -32,9 +32,9 @@ const crons = tomlArray('crons');
 
 describe('crawl-kit: kit のファイル', () => {
   it('3 つのファイルの版がそろっている（kit を更新したらここも上げる）', () => {
-    expect(crawlLib.VERSION).toBe('0.4.1');
-    expect(crawlWorker.VERSION).toBe('0.4.1');
-    expect(crawlRanges.VERSION).toBe('0.4.1');
+    expect(crawlLib.VERSION).toBe('0.5.0');
+    expect(crawlWorker.VERSION).toBe('0.5.0');
+    expect(crawlRanges.VERSION).toBe('0.5.0');
   });
 
   it('crawl-ranges.json の形式が正しい（--check）', () => {
